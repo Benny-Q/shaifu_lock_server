@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>晒福智能锁管理平台</title>
+<link rel="stylesheet" href="/style.css?v=20261204a">
+<link rel="stylesheet" href="/dashboard.css?v=20261130c">
+</head>
+<body>
+
+<!-- ============ 登录界面 ============ -->
+<div id="login-view" class="login-wrap" hidden>
+  <div class="login-wave"></div>
+  <div class="login-inner">
+    <!-- 左侧品牌区（桌面端显示） -->
+    <div class="login-hero">
+      <div class="hero-brand">
+        <span class="hero-logo">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <div>
+          <h1>晒福智能锁管理平台</h1>
+          <p>SHUAIFU SMART LOCK PLATFORM</p>
+        </div>
+      </div>
+      <div class="hero-sub">集门锁管理、房源管理、入住登记与设备监控于一体的智能锁运营平台</div>
+      <div class="hero-cards">
+        <div class="hero-card">
+          <span class="hero-ic">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>
+            </svg>
+          </span>
+          <div><b>安全可靠</b><span>一卡一密，企业级加密与多重防护机制</span></div>
+        </div>
+        <div class="hero-card">
+          <span class="hero-ic">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 18V9M9 18V5M14 18v-6M19 18v-9"/>
+            </svg>
+          </span>
+          <div><b>实时在线</b><span>7×24 小时在线状态监测，异常即时推送</span></div>
+        </div>
+        <div class="hero-card">
+          <span class="hero-ic">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/>
+            </svg>
+          </span>
+          <div><b>运营分析</b><span>开门记录、入住与设备数据一目了然</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧登录表单 -->
+    <div class="login-card">
+      <div class="login-head">
+        <h2>欢迎登录</h2>
+        <p>请使用管理员分配的账号进入系统</p>
+      </div>
+      <div id="login-err" class="login-err" hidden></div>
+      <div class="form-item"><label>账号ID</label>
+        <input id="login-account" class="input-block" autocomplete="username" placeholder="请输入账号ID"></div>
+      <div class="form-item"><label>密码</label>
+        <input id="login-pwd" type="password" class="input-block" autocomplete="current-password" placeholder="请输入密码"></div>
+      <button id="login-btn" class="btn btn-primary btn-block login-btn" onclick="doLogin()">登 录</button>
+      <div class="login-tip">忘记密码请联系管理员重置</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="app-view" class="app" hidden>
+  <aside class="sidebar">
+    <div class="side-brand">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>晒福智能锁</span>
+    </div>
+    <nav id="nav">
+      <a data-page="dashboard" class="active"><i>▦</i>数据看板</a>
+      <a data-page="devices"><i>▤</i>设备管理</a>
+      <a data-page="estate"><i>⌂</i>房源管理</a>
+      <a data-page="checkin"><i>✎</i>入住登记</a>
+      <a data-page="records"><i>◷</i>设备记录</a>
+      <a data-page="qrcode"><i>▣</i>二维码生成</a>
+      <a data-page="stock" data-admin="1"><i>⤓</i>设备入库</a>
+      <a data-page="meta" data-admin="1"><i>◈</i>型号与类型</a>
+      <a data-page="auth" data-admin="1"><i>⚿</i>新增授权</a>
+      <a data-page="logs" data-admin="1"><i>☰</i>指令记录</a>
+      <a data-page="console" data-admin="1"><i>⚙</i>调试控制台</a>
+      <div class="nav-sec" data-admin="1">
+        <div class="nav-cap"><i>⤴</i>固件升级</div>
+        <a data-page="fw-pkgs" data-admin="1">固件管理</a>
+        <a data-page="fw-upgrade" data-admin="1">升级管理</a>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <div id="side-user">-</div>
+      <div class="side-role" id="side-role"></div>
+      <a onclick="doLogout()">退出登录</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><h2 id="page-title">数据看板</h2>
+      <div class="db-crumb"><span class="db-tab">数据看板</span></div>
+      <div class="top-right"><span id="ws-status" class="ws-dot"></span><span id="ws-text">实时通道</span></div>
+      <div class="db-user"><span class="db-avatar">◉</span><span id="db-user-name">--</span><i>▾</i></div>
+    </header>
+
+    <!-- 数据看板（大屏，全部指标取自数据库真实数据） -->
+    <section id="page-dashboard" class="page db">
+      <div class="db-screen" id="db-screen">
+        <!-- 顶部折线装饰 -->
+        <svg class="db-top-deco" viewBox="0 0 1000 76" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,60 L286,60 L322,18 L678,18 L714,60 L1000,60" fill="none" stroke="rgba(70,150,255,.34)" stroke-width="1.4"/>
+          <path d="M0,66 L290,66 L326,24 L674,24 L710,66 L1000,66" fill="none" stroke="rgba(70,150,255,.16)" stroke-width="1"/>
+        </svg>
+
+        <div class="db-head">
+          <a class="db-full" onclick="dbFullscreen()">全屏显示</a>
+          <h1 class="db-title">晒福智能运行系统</h1>
+          <div class="db-time" id="db-time">----</div>
+        </div>
+
+        <div class="db-grid">
+          <!-- ========== 左列 ========== -->
+          <div class="db-col db-left">
+            <!-- 入住情况提醒 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>入住情况提醒</h3><span class="db-hatch r"></span></div>
+              <div class="db-orbs">
+                <div class="db-orb"><b id="db-lease-living">-</b><i>▽</i><span>在住中</span></div>
+                <div class="db-orb"><b id="db-lease-in30">-</b><i>▽</i><span>近30天入住</span></div>
+                <div class="db-orb"><b id="db-lease-out30">-</b><i>▽</i><span>近30天退房</span></div>
+              </div>
+            </section>
+
+            <!-- 门锁电量提醒 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>门锁电量提醒</h3><span class="db-hatch r"></span></div>
+              <div class="db-battery">
+                <div class="db-b-side"><em>低电量(≤20%)</em><b class="red" id="db-bat-low">-</b></div>
+                <div class="db-donut">
+                  <svg viewBox="0 0 160 160" aria-hidden="true">
+                    <circle cx="80" cy="80" r="62" fill="none" stroke="rgba(40,110,220,.28)" stroke-width="11"/>
+                    <circle cx="80" cy="80" r="62" fill="none" stroke="#22c97c" stroke-width="11"
+                            stroke-dasharray="18.4 5.9" stroke-linecap="butt"/>
+                    <path id="db-bat-arc" d="M18,80 A62,62 0 0,1 23,57" fill="none" stroke="#ff5f6e" stroke-width="11"/>
+                    <circle cx="80" cy="80" r="49" fill="none" stroke="rgba(60,140,240,.28)" stroke-width="1"/>
+                  </svg>
+                  <div class="db-donut-txt"><em>总数</em><b id="db-bat-total">-</b></div>
+                </div>
+                <div class="db-b-side"><em>电量正常</em><b id="db-bat-ok">-</b></div>
+              </div>
+            </section>
+
+            <!-- 长期未开门统计 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>长期未开门统计</h3><span class="db-hatch r"></span></div>
+              <div class="db-bars">
+                <div class="db-bar"><span>超过90天未开门</span><i class="g" id="db-idle-bar90" style="width:0%"></i><b id="db-idle-d90">-</b></div>
+                <div class="db-bar"><span>超过180天未开门</span><i class="o" id="db-idle-bar180" style="width:0%"></i><b id="db-idle-d180">-</b></div>
+                <div class="db-bar"><span>超过365天及以上</span><i class="m" id="db-idle-bar365" style="width:0%"></i><b id="db-idle-d365">-</b></div>
+                <div class="db-xaxis"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
+              </div>
+              <div class="db-tbl-box">
+                <table class="db-tbl db-mini">
+                  <colgroup><col width="30%"><col width="42%"><col width="28%"></colgroup>
+                  <thead><tr><th>小区名称</th><th>房间号</th><th>未开门天数</th></tr></thead>
+                  <tbody id="db-idle-tbl"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 中列 ========== -->
+          <div class="db-col db-center">
+            <div class="db-hero">
+              <div class="db-kpi tl"><em>小区数</em><b id="db-kpi-comm">-</b></div>
+              <div class="db-kpi tr"><em>空置数</em><b id="db-kpi-vacant">-</b></div>
+              <div class="db-kpi bl"><em>现居住人数</em><b id="db-kpi-residents">-</b></div>
+              <div class="db-kpi br"><em>在租数</em><b id="db-kpi-rented">-</b></div>
+
+              <div class="db-ring">
+                <svg id="db-ring-svg" viewBox="0 0 400 400" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="dbRingG" gradientUnits="userSpaceOnUse" x1="115" y1="321" x2="285" y2="321">
+                      <stop offset="0" stop-color="#2f7bff"/>
+                      <stop offset="50%" stop-color="#1bb2d8"/>
+                      <stop offset="100%" stop-color="#17c98d"/>
+                    </linearGradient>
+                    <filter id="dbRingBlur" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="7"/>
+                    </filter>
+                  </defs>
+                  <g id="db-ticks"></g>
+                  <circle cx="200" cy="200" r="170" fill="none" stroke="rgba(70,150,255,.18)" stroke-width="1"/>
+                  <path d="M115.11 321.24 A148 148 0 1 1 284.89 321.24" fill="none"
+                        stroke="url(#dbRingG)" stroke-width="26" stroke-linecap="round"
+                        filter="url(#dbRingBlur)" opacity=".55"/>
+                  <path d="M115.11 321.24 A148 148 0 1 1 284.89 321.24" fill="none"
+                        stroke="url(#dbRingG)" stroke-width="26" stroke-linecap="round"/>
+                </svg>
+                <div class="db-ring-txt">
+                  <em>房屋总数</em>
+                  <b id="db-house-total">-</b>
+                  <span class="db-assure">累计保障 <i id="db-house-assured">-</i> (人)</span>
+                </div>
+              </div>
+
+              <svg class="db-city" id="db-city" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+
+            <!-- 特殊人群未开门提醒 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>特殊人群未开门提醒</h3><span class="db-hatch r"></span></div>
+              <div class="db-tbl-box">
+                <table class="db-tbl">
+                  <colgroup><col width="10%"><col width="14%"><col width="30%"><col width="14%"><col width="15%"><col width="17%"></colgroup>
+                  <thead><tr><th>姓名</th><th>小区名称</th><th>房源名称</th><th>人员标签</th><th>预警内容</th><th>最近开门时间</th></tr></thead>
+                  <tbody id="db-special-tbl"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ========== 右列 ========== -->
+          <div class="db-col db-right">
+            <!-- 门锁防拆预警 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>门锁防拆预警</h3><span class="db-hatch r"></span></div>
+              <div class="db-switch" id="db-tamper-switch"><span data-days="7">近7天</span><span class="on" data-days="30">近30天</span></div>
+              <div class="db-circles">
+                <div><i id="db-tamper-total">-</i><span>预警总数</span></div>
+                <div><i id="db-tamper-pending">-</i><span>待处理</span></div>
+                <div><i id="db-tamper-done">-</i><span>已处理</span></div>
+              </div>
+            </section>
+
+            <!-- 门锁开锁量统计 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>门锁开锁量统计</h3><span class="db-hatch r"></span></div>
+              <div class="db-switch" id="db-trend-switch"><span class="on" data-months="6">近6个月</span><span data-months="12">近12个月</span></div>
+              <div class="db-area">
+                <div class="db-ylabels" id="db-trend-y"></div>
+                <div class="db-plot">
+                  <svg id="db-trend-svg" viewBox="0 0 300 130" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="dbAreaG" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#2fd6e6" stop-opacity=".78"/>
+                        <stop offset="100%" stop-color="#0d3f92" stop-opacity=".06"/>
+                      </linearGradient>
+                    </defs>
+                    <path class="db-gridline" d="M0,26 H300 M0,52 H300 M0,78 H300 M0,104 H300 M60,0 V130 M120,0 V130 M180,0 V130 M240,0 V130"/>
+                  </svg>
+                  <div class="db-tags" id="db-trend-tags"></div>
+                </div>
+                <div class="db-xlabels" id="db-trend-x"></div>
+              </div>
+            </section>
+
+            <!-- 异常信息预警 -->
+            <section class="db-panel">
+              <div class="db-ph"><span class="db-hatch"></span><h3>异常信息预警</h3><span class="db-hatch r"></span></div>
+              <div class="db-tbl-box">
+                <table class="db-tbl db-alarm">
+                  <colgroup><col width="24%"><col width="22%"><col width="24%"><col width="30%"></colgroup>
+                  <thead><tr><th>小区名称</th><th>房源名称</th><th>告警内容</th><th>告警时间</th></tr></thead>
+                  <tbody id="db-alarm-tbl"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设备管理 -->
+    <section id="page-devices" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">设备列表
+          <div class="actions">
+            <input id="dev-search" placeholder="搜索设备ID/名称" class="input-sm">
+            <select id="dev-status" class="input-sm" onchange="onDevStatusFilter()">
+              <option value="all">全部状态</option>
+              <option value="online">在线设备</option>
+              <option value="offline">离线设备</option>
+              <option value="pending">待入库</option>
+            </select>
+            <button id="dev-stock-btn" class="btn btn-sm btn-primary" onclick="switchPage('stock')">+ 设备入库</button>
+            <button class="btn btn-sm" onclick="loadDevices()">刷新</button>
+          </div>
+        </div>
+        <div class="tbl-scroll">
+          <table class="tbl" id="devices-tbl">
+            <thead><tr><th>设备ID</th><th>门锁类型</th><th>注册状态</th><th>电量</th><th>状态</th><th>最后在线</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pager" id="dev-pager"></div>
+      </div>
+    </section>
+
+    <!-- 新增授权（仅管理员可见）：账号管理 + 设备授权 -->
+    <section id="page-auth" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">账号列表
+          <div class="actions">
+            <input id="acc-search" class="input-sm" placeholder="搜索账号ID/客户ID">
+            <button class="btn btn-sm btn-primary" onclick="openAccountModal()">+ 新增账号</button>
+            <button class="btn btn-sm" onclick="loadAccounts()">刷新</button>
+          </div>
+        </div>
+        <table class="tbl" id="acc-tbl">
+          <thead><tr><th>账号ID</th><th>客户ID</th><th>角色</th><th>已授权设备</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="dev-info">普通账号登录后，设备列表自动只加载授权给该账号的设备；客户ID 用于设备入库时自动归属。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h with-actions">设备授权
+          <div class="actions">
+            <select id="assign-owner" class="input-sm"></select>
+            <select id="assign-scope" class="input-sm" onchange="loadAssignList()">
+              <option value="unassigned">未授权设备</option>
+              <option value="all">全部设备</option>
+            </select>
+            <input id="assign-search" class="input-sm" placeholder="搜索设备ID/名称">
+            <button class="btn btn-sm" onclick="loadAssignList()">查询</button>
+            <button class="btn btn-sm btn-primary" onclick="doAssign(false)">授权选中设备</button>
+            <button class="btn btn-sm btn-danger" onclick="doAssign(true)">回收选中</button>
+            <span class="act-divider"></span>
+            <button class="btn btn-sm" onclick="downloadAssignTemplate()">⤓ 授权模板</button>
+            <label class="btn btn-sm file-btn">Excel 批量导入<input type="file" id="assign-excel" accept=".xlsx,.xlsm" hidden onchange="onAssignFilePick(this)"></label>
+          </div>
+        </div>
+        <div class="assign-bar">
+          <label class="chk"><input type="checkbox" id="assign-all" onchange="toggleAssignAll(this.checked)"> 全选</label>
+          <span class="muted" id="assign-tip">-</span>
+        </div>
+        <table class="tbl" id="assign-tbl">
+          <thead><tr><th style="width:34px"></th><th>设备ID</th><th>名称</th><th>客户ID</th><th>门锁类型</th><th>状态</th><th>所属账号</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 设备入库（单个 / 批量） -->
+    <section id="page-stock" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">
+          <div class="tabs" style="margin:0">
+            <a id="stock-tab-single" class="active" onclick="switchStockTab('single')">单个入库</a>
+            <a id="stock-tab-batch" onclick="switchStockTab('batch')">批量入库</a>
+          </div>
+          <div class="actions"><span class="muted" id="stock-count">-</span></div>
+        </div>
+
+        <!-- 单个入库 -->
+        <div id="stock-single">
+          <div class="stock-pane">
+            <div class="form-grid">
+              <div class="form-item">
+                <label>设备ID <span class="req">*</span></label>
+                <input id="st-dev" class="input-block" autocomplete="off" placeholder="18 位锁体编号，如 0011053CAB72D7BCF6">
+                <div class="muted" id="st-dev-hint"></div>
+              </div>
+              <div class="form-item">
+                <label>设备型号 <span class="req">*</span></label>
+                <select id="st-model" class="input-block"></select>
+                <div class="muted" style="font-size:12px;margin-top:4px">
+                  只能选择已登记型号，<a class="link" onclick="switchPage('meta')">去新增设备型号</a>
+                </div>
+              </div>
+              <div class="form-item">
+                <label>客户ID <span class="req">*</span></label>
+                <input id="st-customer" class="input-block" autocomplete="off" placeholder="所属客户编号">
+              </div>
+              <div class="form-item">
+                <label>门锁类型 <span class="req">*</span></label>
+                <select id="st-lock" class="input-block" onchange="onStockLockChange()"></select>
+              </div>
+              <div class="form-item" id="st-deveui-wrap" hidden>
+                <label>DevEUI <span class="req">*</span></label>
+                <input id="st-deveui" class="input-block mono" autocomplete="off" placeholder="16 位十六进制，如 0011223344556677">
+              </div>
+              <div class="form-item" id="st-imei-wrap" hidden>
+                <label>IMEI <span class="req">*</span></label>
+                <input id="st-imei" class="input-block mono" autocomplete="off" placeholder="15 位数字">
+              </div>
+            </div>
+            <div class="stock-bar">
+              <button class="btn btn-primary" onclick="doStockSingle()">确认入库</button>
+              <button class="btn" onclick="resetStockForm()">重置</button>
+              <span class="muted" id="st-tip"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 批量入库（Excel） -->
+        <div id="stock-batch" hidden>
+          <div class="stock-pane">
+        <div class="batch-hint">
+          使用 <b>Excel</b> 批量入库：先下载模板，按模板填写后上传解析预览，确认无误再入库。<br>
+          设备型号与门锁类型必须是「型号与类型」中已登记的项；客户ID 与某个普通账号唯一匹配时，设备入库后自动授权给该账号。
+        </div>
+            <div class="stock-bar">
+              <button class="btn" onclick="downloadStockTemplate()">⤓ 下载 Excel 模板</button>
+              <label class="btn file-btn">选择 Excel 文件<input type="file" id="st-excel" accept=".xlsx,.xlsm" hidden onchange="onStockFilePick(this)"></label>
+              <span class="muted" id="st-file-name">未选择文件</span>
+              <button class="btn" id="st-parse-btn" onclick="parseStockExcel()" disabled>解析预览</button>
+              <button class="btn btn-primary" id="st-batch-submit" onclick="doStockExcel()" disabled>确认入库</button>
+            </div>
+            <div id="st-batch-preview"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">最近入库</div>
+        <table class="tbl" id="stock-recent-tbl">
+          <thead><tr><th>设备ID</th><th>型号</th><th>客户ID</th><th>门锁类型</th><th>DevEUI / IMEI</th><th>入库时间</th><th class="admin-col">操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 型号与类型（门锁类型 / 设备型号字典） -->
+    <section id="page-meta" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">
+          <div class="tabs" style="margin:0">
+            <a id="meta-tab-lock" class="active" onclick="switchMetaTab('lock')">门锁类型</a>
+            <a id="meta-tab-model" onclick="switchMetaTab('model')">设备型号</a>
+          </div>
+          <div class="actions" id="meta-actions"></div>
+        </div>
+
+        <!-- 门锁类型 -->
+        <div id="meta-lock">
+          <div class="batch-hint">
+            门锁类型用于「设备入库」下拉与设备列表展示。勾选 <b>需要 DevEUI</b> / <b>需要 IMEI</b>
+            后，该类型入库时必须填写对应扩展字段（如 LoRa 锁填 DevEUI、4G 锁填 IMEI）。<br>
+            已被设备使用的类型不能删除，需先把设备改成其它类型。
+          </div>
+          <table class="tbl" id="lock-types-tbl">
+            <thead><tr><th style="width:130px">类型编码</th><th>类型名称</th>
+              <th style="width:110px">DevEUI</th><th style="width:110px">IMEI</th>
+              <th>备注</th><th style="width:140px">操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- 设备型号 -->
+        <div id="meta-model" hidden>
+          <div class="batch-hint">
+            设备入库时「设备型号」只能从本表选择。型号一旦有设备使用则不能删除；修改型号名称会同步更新已入库设备。
+          </div>
+          <table class="tbl" id="device-models-tbl">
+            <thead><tr><th>设备型号</th><th>厂商 / 品牌</th><th>备注</th><th style="width:140px">操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 房源管理（区域/小区/房间） -->
+    <section id="page-estate" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">
+          <div class="tabs" style="margin:0">
+            <a id="estate-tab-rooms" class="active" onclick="switchEstateTab('rooms')">房间管理</a>
+            <a id="estate-tab-communities" onclick="switchEstateTab('communities')">小区管理</a>
+            <a id="estate-tab-areas" onclick="switchEstateTab('areas')">区域管理</a>
+          </div>
+          <div class="actions" id="estate-actions"></div>
+        </div>
+
+        <!-- 房间列表 / 网格看板 -->
+        <div id="estate-rooms">
+          <div class="room-view-bar">
+            <div class="view-switch" id="room-view-switch">
+              <a class="active" data-view="list" onclick="switchRoomView('list')">列表视图</a>
+              <a data-view="grid" onclick="switchRoomView('grid')">网格视图</a>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <span class="f-item"><label>行政区域</label><select id="rm-area" class="input-sm" onchange="onRoomAreaChange()"></select></span>
+            <span class="f-item"><label>小区名称</label><select id="rm-community" class="input-sm" onchange="roomQuery()"></select></span>
+            <span class="f-item"><label>房间名称</label><input id="rm-q" class="input-sm" placeholder="请输入房间名称" onkeydown="if(event.key==='Enter')roomQuery()"></span>
+            <span class="f-item"><label>房间状态</label><select id="rm-status" class="input-sm">
+              <option value="">请选择房间状态</option>
+              <option value="vacant">空置</option>
+              <option value="occupied">入住中</option>
+              <option value="disabled">停用</option>
+            </select></span>
+            <button class="btn btn-sm btn-primary" onclick="roomQuery()">查询</button>
+            <button class="btn btn-sm" onclick="estateResetFilters()">重置</button>
+          </div>
+          <div id="room-list-view">
+          <table class="tbl" id="rooms-tbl">
+            <thead><tr><th style="width:44px">序号</th><th>行政区域</th><th>小区</th><th>房间名称</th><th>房间状态</th><th>绑定设备</th><th>电量</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          </div>
+
+          <!-- 酒店房间网格视图（房态看板） -->
+          <div id="room-grid-view" hidden>
+            <div class="grid-summary" id="grid-summary"></div>
+            <div class="room-grid" id="room-grid"></div>
+          </div>
+
+        </div>
+
+        <!-- 小区列表 -->
+        <div id="estate-communities" hidden>
+          <table class="tbl" id="communities-tbl">
+            <thead><tr><th style="width:44px">序号</th><th>小区名称</th><th>所属区域</th><th>地址</th><th>房间数</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- 区域列表 -->
+        <div id="estate-areas" hidden>
+          <table class="tbl" id="areas-tbl">
+            <thead><tr><th style="width:44px">序号</th><th>区域名称</th><th>小区数</th><th>房间数</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 入住登记 -->
+    <section id="page-checkin" class="page" hidden>
+      <div class="card">
+        <div class="card-h">办理入住</div>
+        <div class="stock-pane">
+          <div class="filter-bar" style="margin-bottom:12px">
+            <span class="f-item"><label>行政区域</label><select id="ci-area" class="input-sm" onchange="onCheckinAreaChange()"></select></span>
+            <span class="f-item"><label>小区名称</label><select id="ci-community" class="input-sm" onchange="onCheckinCommunityChange()"></select></span>
+            <span class="f-item"><label>楼栋</label><select id="ci-building" class="input-sm" onchange="onCheckinBuildingChange()"></select></span>
+            <span class="f-item"><label>单元</label><select id="ci-unit" class="input-sm" onchange="onCheckinUnitChange()"></select></span>
+            <span class="f-item"><label>入住房间</label><select id="ci-room" class="input-sm"></select></span>
+          </div>
+          <div class="form-grid">
+            <div class="form-item">
+              <label>用户姓名 <span class="req">*</span></label>
+              <input id="ci-name" class="input-block" autocomplete="off" placeholder="住户姓名">
+            </div>
+            <div class="form-item">
+              <label>用户手机号 <span class="req">*</span></label>
+              <input id="ci-phone" class="input-block" autocomplete="off" maxlength="11" placeholder="1 开头的 11 位数字">
+            </div>
+            <div class="form-item">
+              <label>用户身份证号 <span class="req">*</span></label>
+              <input id="ci-idcard" class="input-block" autocomplete="off" maxlength="18" placeholder="18 位，末位可为 X">
+            </div>
+            <div class="form-item">
+              <label>时效开始</label>
+              <input id="ci-valid-from" class="input-block" type="datetime-local" title="留空表示立即生效">
+            </div>
+            <div class="form-item">
+              <label>时效结束</label>
+              <input id="ci-valid-until" class="input-block" type="datetime-local" title="留空表示长期有效">
+            </div>
+          </div>
+          <div class="stock-bar">
+            <button class="btn btn-primary" onclick="doCheckin()">办理入住</button>
+            <button class="btn" onclick="resetCheckinForm()">重置</button>
+            <span class="muted" id="ci-tip"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h with-actions">
+          <span>入住记录</span>
+          <div class="actions"><button class="btn btn-sm" onclick="loadCheckin()">刷新</button></div>
+        </div>
+        <table class="tbl" id="checkins-tbl">
+          <thead><tr><th style="width:44px">序号</th><th>房间</th><th>住户姓名</th><th>手机号</th><th>身份证号</th><th>入住时间</th><th>用户时效</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 设备记录（开门/报警） -->
+    <section id="page-records" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">
+          <div class="tabs" style="margin:0">
+            <a id="rec-tab-unlocks" class="active" onclick="switchRecTab('unlocks')">开门记录</a>
+            <a id="rec-tab-alarms" onclick="switchRecTab('alarms')">报警记录</a>
+          </div>
+          <div class="actions">
+            <input id="rec-dev" class="input-sm" placeholder="设备ID（可模糊）">
+            <button class="btn btn-sm btn-primary" onclick="loadRecords()">查询</button>
+            <button class="btn btn-sm" onclick="recOffset=0;loadRecords()">重置</button>
+          </div>
+        </div>
+
+        <div id="rec-unlocks">
+          <table class="tbl" id="rec-unlocks-tbl">
+            <thead><tr><th>开锁时间</th><th>设备ID</th><th>房间名称</th><th>住户</th><th>开锁方式</th><th>电量</th><th>信号</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="rec-alarms" hidden>
+          <table class="tbl" id="rec-alarms-tbl">
+            <thead><tr><th>时间</th><th>设备ID</th><th>房间名称</th><th>报警内容</th><th>代码</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="pager" id="rec-pager"></div>
+      </div>
+    </section>
+
+    <!-- 二维码生成 -->
+    <section id="page-qrcode" class="page" hidden>
+      <div class="console-layout">
+        <div class="console-left">
+          <div class="card">
+            <div class="card-h">二维码参数</div>
+            <div class="form-item"><label>设备ID（10-20位）</label>
+              <select id="qr-dev" class="input-block"></select>
+            </div>
+            <div class="form-item"><label>用户ID（4位数字）</label><input id="qr-uid" class="input-block" value="0001" maxlength="4"></div>
+            <div class="form-item"><label>起始时间（点击选择日期和时间）</label>
+              <input id="qr-t1" class="input-block" type="datetime-local" step="1">
+              <div id="qr-t1-hint" class="muted" style="font-size:12px;margin-top:4px"></div>
+            </div>
+            <div class="form-item"><label>结束时间（点击选择日期和时间）</label>
+              <input id="qr-t2" class="input-block" type="datetime-local" step="1">
+              <div id="qr-t2-hint" class="muted" style="font-size:12px;margin-top:4px"></div>
+            </div>
+            <div class="dev-info" style="line-height:1.7">
+              内容规则：设备ID(10-20位) + 用户ID(4) + 起始时间(4字节Unix时间戳,8位hex) + 结束时间(4字节Unix时间戳,8位hex)。<br>
+              锁端扫码上报 0xA2 后由平台校验：规则正确且在有效期内 → 回 0xB2(01 成功)，设备收到后执行开锁；<br>
+              过期或结构错误 → 回 0xB2（05 已失效 / 03 二维码有问题 / 02 无权限）。
+            </div>
+            <button class="btn btn-primary btn-block" onclick="genQrcode()" style="margin-top:10px">生成二维码</button>
+          </div>
+        </div>
+        <div class="console-right">
+          <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:380px">
+            <div class="card-h" style="align-self:flex-start">预览</div>
+            <img id="qr-img" hidden style="width:320px;height:320px;background:#fff;padding:10px;border-radius:8px">
+            <div id="qr-empty" class="muted" style="padding:60px 0">填写参数后点击「生成二维码」</div>
+            <div id="qr-content" class="mono" style="margin-top:14px;letter-spacing:1px"></div>
+            <a id="qr-download" class="btn btn-sm" hidden download="qrcode.png" style="margin-top:12px">下载 PNG</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 指令记录 -->
+    <section id="page-logs" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">指令报文记录
+          <span class="muted" style="font-size:12px;margin-left:8px">仅保留并显示最近 7 天，超期自动清理</span>
+          <div class="actions">
+            <input id="log-dev" class="input-sm" placeholder="设备ID">
+            <select id="log-dir" class="input-sm"><option value="">全部方向</option><option value="up">上行(锁→平台)</option><option value="down">下行(平台→锁)</option></select>
+            <select id="log-cmd" class="input-sm"><option value="">全部命令</option></select>
+            <input id="log-q" class="input-sm" placeholder="hex/备注搜索">
+            <button class="btn btn-sm btn-primary" onclick="loadLogs()">查询</button>
+            <button class="btn btn-sm" onclick="logOffset=0;loadLogs()">重置</button>
+          </div>
+        </div>
+        <table class="tbl tbl-mono" id="logs-tbl">
+          <thead><tr><th>时间</th><th>方向</th><th>设备</th><th>命令</th><th>任务ID</th><th>摘要</th><th>明文data</th><th>原始帧</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="load-more"><button class="btn btn-sm" onclick="logOffset+=200;loadLogs(true)">加载更多</button></div>
+      </div>
+    </section>
+
+    <!-- 调试控制台 -->
+    <section id="page-console" class="page" hidden>
+      <div class="console-layout">
+        <div class="console-left">
+          <div class="card">
+            <div class="card-h">目标设备</div>
+            <select id="console-dev" class="input-block"></select>
+            <div id="console-dev-info" class="dev-info"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">预设指令</div>
+            <div id="preset-list" class="preset-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">原始指令发送</div>
+            <div class="form-item"><label>命令字(hex)</label><input id="raw-cmd" value="0x21" placeholder="0x21"></div>
+            <div class="form-item"><label>明文data(hex，可空)</label><input id="raw-hex" placeholder="留空自动补命令字"></div>
+            <button class="btn btn-primary btn-block" onclick="sendRaw()">发送原始指令</button>
+          </div>
+        </div>
+        <div class="console-right">
+          <div class="card console-stream-card">
+            <div class="card-h with-actions">实时报文流
+              <div class="actions">
+                <label class="chk"><input type="checkbox" id="stream-pause">暂停</label>
+                <label class="chk"><input type="checkbox" id="stream-hexonly">仅hex</label>
+                <button class="btn btn-sm" onclick="clearStream()">清空</button>
+              </div>
+            </div>
+            <div id="stream" class="stream"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">指令任务状态</div>
+            <table class="tbl" id="console-tasks"><thead><tr><th>时间</th><th>设备</th><th>指令</th><th>状态</th><th>结果</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 固件管理 -->
+    <section id="page-fw-pkgs" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">固件包管理
+          <div class="actions">
+            <button class="btn btn-sm btn-primary" onclick="openFwUpload()">+ 上传固件</button>
+            <button class="btn btn-sm" onclick="loadFwPkgs()">刷新</button>
+          </div>
+        </div>
+        <div class="batch-hint">
+          固件按 <b>门锁类型 + 设备型号</b> 归档：部署时只列出与固件包匹配的设备。
+          下发走 <b>0x47</b>，每包 <b>1024 字节</b> 固件数据（不足补 0xFF），结束包带累加和校验；
+          设备用 <b>0x37</b> 回执、<b>0x39</b> 上报升级结果、<b>0x38</b> 请求重发。
+          这里只管固件 bin 文件的上传与维护，选择设备下发请到「升级管理」。
+        </div>
+        <table class="tbl" id="fw-pkgs-tbl">
+          <thead><tr><th>固件名称</th><th>版本</th><th>门锁类型</th><th>设备型号</th>
+            <th>大小</th><th>包数</th><th>累加和</th><th>操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 升级管理 -->
+    <section id="page-fw-upgrade" class="page" hidden>
+      <div class="card">
+        <div class="card-h with-actions">升级固件
+          <div class="actions">
+            <select id="fw-pkg-select" class="input-sm" onchange="fwPickPkg(this.value)"></select>
+            <button class="btn btn-sm" onclick="loadFwPkgs()">刷新</button>
+          </div>
+        </div>
+        <div class="batch-hint" id="fw-pkg-info">请选择要下发的固件包；下方只列出与固件「门锁类型 + 设备型号」匹配的设备。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h with-actions"><span id="fw-target-title">升级目标设备</span>
+          <div class="actions">
+            <input id="fw-target-q" class="input-sm" placeholder="搜索设备ID/名称" oninput="fwRenderTargets()">
+            <label class="chk"><input type="checkbox" id="fw-only-match" onchange="fwRenderTargets()">只看匹配</label>
+            <button class="btn btn-sm" onclick="fwQueryVer()">查版本 0x46</button>
+            <button class="btn btn-sm btn-primary" onclick="fwDeploy()">开始升级</button>
+          </div>
+        </div>
+        <div class="batch-hint" id="fw-target-hint">请先在上方选择一个固件包</div>
+        <table class="tbl" id="fw-targets-tbl">
+          <thead><tr><th style="width:40px"><input type="checkbox" id="fw-check-all" onchange="fwToggleAll(this)"></th>
+            <th>设备ID</th><th>门锁类型</th><th>型号</th><th>当前固件</th><th>状态</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-h with-actions">升级任务
+          <span class="muted" style="font-size:12px;margin-left:8px">升级期间该设备的普通指令会自动排队，避免与固件包交错丢包</span>
+          <div class="actions">
+            <button class="btn btn-sm" onclick="loadFwJobs()">刷新</button>
+            <button class="btn btn-sm btn-danger" onclick="fwClearJobs()">清空列表</button>
+          </div>
+        </div>
+        <table class="tbl" id="fw-jobs-tbl">
+          <thead><tr><th>时间</th><th>设备</th><th>固件</th><th style="width:180px">进度</th>
+            <th style="width:90px">时长</th><th>状态</th><th>说明</th><th style="width:130px">操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 设备详情弹窗 -->
+<div id="modal-device" class="modal-mask" hidden>
+  <div class="modal modal-lg">
+    <div class="modal-h"><span>设备详情</span><a class="modal-x" onclick="closeModal('modal-device')">✕</a></div>
+    <div id="device-detail" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- 电子钥匙管理（设备列表 → 钥匙管理） -->
+<div id="modal-creds" class="modal-mask" hidden>
+  <div class="modal modal-lg">
+    <div class="modal-h"><span id="creds-dev-title">电子钥匙管理</span><a class="modal-x" onclick="closeModal('modal-creds')">✕</a></div>
+    <div class="modal-body">
+      <div id="creds-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 电子钥匙 添加/修改弹窗 -->
+<div id="modal-cred" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span id="cred-title">添加电子钥匙</span><a class="modal-x" onclick="closeModal('modal-cred')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>电子钥匙类型</label>
+        <select id="cred-kind" class="input-block" onchange="onCredKindChange()">
+          <option value="numpwd">密码</option>
+          <option value="nfc">磁卡</option>
+          <option value="idcard">身份证</option>
+          <option value="fingerprint">指纹</option>
+          <option value="face">人脸</option>
+        </select>
+      </div>
+      <div class="form-item"><label>用户 <span class="req">*</span></label>
+        <select id="cred-resident" class="input-block" onchange="updateResidentHint()">
+          <option value="admin">管理员</option>
+        </select>
+        <div class="muted" style="font-size:12px;margin-top:4px" id="cred-resident-hint"></div>
+      </div>
+      <div class="form-item" id="cred-face-wrap" hidden>
+        <label>人脸照片 → 特征值</label>
+        <div class="face-upload">
+          <div class="face-thumb" id="face-thumb" onclick="pickFaceFile()"><span>点击选择照片</span></div>
+          <div class="face-ops">
+            <input type="file" id="face-file" accept="image/*" hidden onchange="onFaceFile(this)">
+            <div class="face-btns">
+              <button class="btn btn-sm" type="button" onclick="pickFaceFile()">选择照片</button>
+              <button class="btn btn-sm btn-primary" type="button" id="face-extract" onclick="extractFaceFeature()" disabled>提取特征值</button>
+            </div>
+            <div class="muted" id="face-status">JPG/PNG，单人正脸、光线均匀效果最好</div>
+            <div class="face-svc" id="face-svc">
+              <span class="muted">算法服务：</span>
+              <input id="face-svc-url" class="input-sm" placeholder="http://127.0.0.1:18080">
+              <button class="btn btn-sm" type="button" onclick="saveFaceService()">保存</button>
+              <span id="face-svc-dot" class="ws-dot"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-item"><label id="cred-secret-label">密码内容</label>
+        <textarea id="cred-secret" class="input-block" rows="1" autocomplete="off" spellcheck="false"></textarea>
+        <div id="cred-hint" class="muted" style="font-size:12px;margin-top:4px"></div>
+      </div>
+      <div class="form-item" id="cred-rd-wrap" hidden>
+        <label>读卡器</label>
+        <div class="fp-panel">
+          <div class="fp-row">
+            <button class="btn btn-sm btn-primary" type="button" id="rd-start" onclick="rdRead()">读卡</button>
+            <button class="btn btn-sm" type="button" id="rd-cancel" onclick="rdCancel()" hidden>取消读卡</button>
+            <span class="ws-dot" id="rd-dot"></span>
+            <span id="rd-state" class="muted" style="font-size:12px">读卡器未连接</span>
+          </div>
+          <div id="rd-tip" class="muted" style="font-size:12px;margin-top:6px">
+            点「读卡」后把卡放在读卡器感应区：磁卡读 4 字节卡号，身份证读 8 字节卡号，读到后自动填入上方输入框。
+          </div>
+        </div>
+      </div>
+      <div class="form-item" id="cred-fp-wrap" hidden>
+        <label>指纹采集器</label>
+        <div class="fp-panel">
+          <div class="fp-row">
+            <button class="btn btn-sm btn-primary" type="button" id="fp-start" onclick="fpStart()">开始采集</button>
+            <button class="btn btn-sm" type="button" id="fp-cancel" onclick="fpCancel()" hidden>取消采集</button>
+            <span class="ws-dot" id="fp-dot"></span>
+            <span id="fp-state" class="muted" style="font-size:12px">采集器未连接</span>
+          </div>
+          <div class="fp-progress" id="fp-progress" hidden><i id="fp-progress-fill"></i></div>
+          <div id="fp-tip" class="muted" style="font-size:12px;margin-top:6px">
+            点「开始采集」后，同一手指按提示按压 3 次，采集到的特征值会自动填入上方输入框。
+          </div>
+        </div>
+      </div>
+      <div class="form-item" id="cred-name-wrap" hidden><label>人脸姓名</label>
+        <input id="cred-name" class="input-block" maxlength="1" value="1">
+        <div class="muted" style="font-size:12px;margin-top:4px">姓名长度默认 1 字节，默认值 0x31（'1'）</div>
+      </div>
+      <div class="form-item"><label>起始时间（留空 = 永久 0000000000）</label>
+        <input id="cred-t1" class="input-block" type="datetime-local" step="1">
+      </div>
+      <div class="form-item"><label>结束时间（留空 = 永久 FFFFFFFFFF）</label>
+        <input id="cred-t2" class="input-block" type="datetime-local" step="1">
+      </div>
+      <div class="form-item"><label>使用次数（留空 = 不限 FF）</label>
+        <input id="cred-count" class="input-block" type="number" min="0" max="255" placeholder="留空 = 不限（FF）">
+      </div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-cred')">取消</button><button class="btn btn-primary" onclick="doSaveCred()">保存并下发</button></div>
+  </div>
+</div>
+
+<!-- 指纹采集弹窗（仿手机指纹录入） -->
+<div id="modal-fp" class="modal-mask fp-mask" hidden>
+  <div class="fp-card">
+    <a class="modal-x fp-x" onclick="fpUiCancel()">✕</a>
+    <div class="fp-title" id="fp-ui-title">录入指纹</div>
+    <div class="fp-stage" id="fp-stage">
+      <svg class="fp-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="fp-ring-bg" cx="60" cy="60" r="54"></circle>
+        <circle class="fp-ring-fg" id="fp-ring-fg" cx="60" cy="60" r="54" transform="rotate(-90 60 60)"></circle>
+      </svg>
+      <div class="fp-print">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <g id="fp-ridges-bg" fill="none">
+            <path d="M10 84 C10 38 27 10 50 10 C73 10 90 38 90 84"></path>
+            <path d="M19 84 C19 44 32 18 50 18 C68 18 81 44 81 84"></path>
+            <path d="M28 84 C28 50 37 26 50 26 C63 26 72 50 72 84"></path>
+            <path d="M37 84 C37 56 42 34 50 34 C58 34 63 56 63 84"></path>
+            <path d="M45 84 C45 62 46 42 50 41 C54 42 55 62 55 84"></path>
+            <path d="M50 52 C51 55 51.5 58 51.5 62"></path>
+          </g>
+          <g id="fp-ridges" fill="none">
+            <path pathLength="1" d="M10 84 C10 38 27 10 50 10 C73 10 90 38 90 84"></path>
+            <path pathLength="1" d="M19 84 C19 44 32 18 50 18 C68 18 81 44 81 84"></path>
+            <path pathLength="1" d="M28 84 C28 50 37 26 50 26 C63 26 72 50 72 84"></path>
+            <path pathLength="1" d="M37 84 C37 56 42 34 50 34 C58 34 63 56 63 84"></path>
+            <path pathLength="1" d="M45 84 C45 62 46 42 50 41 C54 42 55 62 55 84"></path>
+            <path pathLength="1" d="M50 52 C51 55 51.5 58 51.5 62"></path>
+          </g>
+        </svg>
+      </div>
+      <div class="fp-scan"></div>
+      <div class="fp-check" id="fp-check">✓</div>
+    </div>
+    <div class="fp-hint" id="fp-ui-hint">请将手指放在指纹采集器上</div>
+    <div class="fp-sub" id="fp-ui-sub">同一手指按压后抬起，共 3 次</div>
+    <div class="fp-steps" id="fp-steps">
+      <span class="fp-step" id="fp-step-1"><i>1</i></span>
+      <span class="fp-step" id="fp-step-2"><i>2</i></span>
+      <span class="fp-step" id="fp-step-3"><i>3</i></span>
+    </div>
+    <div class="fp-actions">
+      <button class="btn" type="button" id="fp-ui-cancel" onclick="fpUiCancel()">取消</button>
+      <button class="btn btn-primary" type="button" id="fp-ui-retry" onclick="fpStart()" hidden>重新采集</button>
+      <button class="btn btn-primary" type="button" id="fp-ui-done" onclick="fpUiDone()" hidden>完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 区域 新增/修改弹窗 -->
+<div id="modal-area" class="modal-mask" hidden>
+  <div class="modal modal-sm">
+    <div class="modal-h"><span id="area-title">新增区域</span><a class="modal-x" onclick="closeModal('modal-area')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>区域名称 <span style="color:#dc2626">*</span></label><input id="area-name" class="input-block" placeholder="如：阿勒泰市"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-area')">取消</button><button class="btn btn-primary" onclick="doSaveArea()">确定</button></div>
+  </div>
+</div>
+
+<!-- 小区 新增/修改弹窗 -->
+<div id="modal-community" class="modal-mask" hidden>
+  <div class="modal modal-sm">
+    <div class="modal-h"><span id="community-title">新增小区</span><a class="modal-x" onclick="closeModal('modal-community')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>所属区域 <span style="color:#dc2626">*</span></label><select id="community-area" class="input-block"></select></div>
+      <div class="form-item"><label>小区名称 <span style="color:#dc2626">*</span></label><input id="community-name" class="input-block" placeholder="如：园丁小区"></div>
+      <div class="form-item"><label>地址</label><input id="community-addr" class="input-block" placeholder="请输入小区地址"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-community')">取消</button><button class="btn btn-primary" onclick="doSaveCommunity()">确定</button></div>
+  </div>
+</div>
+
+<!-- 房间 新增/修改弹窗 -->
+<div id="modal-room" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span id="room-title">新增房间</span><a class="modal-x" onclick="closeModal('modal-room')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-item"><label>所属区域 <span style="color:#dc2626">*</span></label>
+          <select id="room-area" class="input-block" onchange="onRoomModalAreaChange()"></select></div>
+        <div class="form-item"><label>所属小区 <span style="color:#dc2626">*</span></label>
+          <select id="room-community" class="input-block"></select></div>
+      </div>
+      <div class="form-item"><label>房间名称 <span style="color:#dc2626">*</span></label><input id="room-name" class="input-block" placeholder="如：包测试-3-501"></div>
+      <div class="form-item"><label>楼幢信息</label>
+        <div class="inline-3">
+          <input id="room-building" class="input-sm" placeholder="幢"><span>幢</span>
+          <input id="room-unit" class="input-sm" placeholder="单元"><span>单元</span>
+          <input id="room-roomno" class="input-sm" placeholder="室"><span>室</span>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-item"><label>房间状态</label>
+          <select id="room-status" class="input-block">
+            <option value="vacant">空置</option>
+            <option value="occupied">入住中</option>
+            <option value="disabled">停用</option>
+          </select></div>
+        <div class="form-item"><label>绑定门锁</label>
+          <select id="room-device" class="input-block"><option value="">不绑定</option></select></div>
+      </div>
+      <div class="dev-info" style="margin-top:6px;line-height:1.7">
+        住户信息由「入住登记」办理入住时自动填写，此处无需手动维护。
+      </div>
+      <div class="form-item"><label>备注</label><input id="room-note" class="input-block" placeholder="请输入备注"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-room')">取消</button><button class="btn btn-primary" onclick="doSaveRoom()">确定</button></div>
+  </div>
+</div>
+
+<!-- 房间批量导入弹窗 -->
+<div id="modal-room-import" class="modal-mask" hidden>
+  <div class="modal modal-lg">
+    <div class="modal-h"><span>批量导入房间</span><a class="modal-x" onclick="closeModal('modal-room-import')">✕</a></div>
+    <div class="modal-body">
+      <div class="batch-hint">
+        先下载模板，按模板填写后上传解析预览，确认无误再导入。<br>
+        行政区域、小区不存在时会自动创建；房间名称在同一小区内唯一，重复行会跳过并提示；
+        「绑定设备ID」可留空，填写后直接把该门锁绑定到房间。
+      </div>
+      <div class="stock-bar">
+        <button class="btn" onclick="downloadRoomTemplate()">⤓ 下载 Excel 模板</button>
+        <label class="btn file-btn">选择 Excel 文件<input type="file" id="rm-excel" accept=".xlsx,.xlsm" hidden onchange="onRoomFilePick(this)"></label>
+        <span class="muted" id="rm-file-name">未选择文件</span>
+        <button class="btn" id="rm-parse-btn" onclick="parseRoomExcel()" disabled>解析预览</button>
+        <span class="muted" id="rm-batch-tip">选择文件后自动解析预览</span>
+      </div>
+      <div id="rm-batch-preview"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" onclick="closeModal('modal-room-import')">取消</button>
+      <button class="btn btn-primary" id="rm-batch-submit" onclick="doRoomImport()" disabled>确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 房间详情弹窗 -->
+<div id="modal-room-detail" class="modal-mask" hidden>
+  <div class="modal modal-lg">
+    <div class="modal-h"><span id="room-detail-title">房间详情</span><a class="modal-x" onclick="closeModal('modal-room-detail')">✕</a></div>
+    <div class="modal-body" id="room-detail-body"></div>
+  </div>
+</div>
+
+<!-- 新增账号弹窗 -->
+<div id="modal-account" class="modal-mask" hidden>
+  <div class="modal modal-sm">
+    <div class="modal-h"><span>新增账号</span><a class="modal-x" onclick="closeModal('modal-account')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>账号ID <span class="req">*</span></label>
+        <input id="acc-name" class="input-block" autocomplete="off" placeholder="登录名，3-32 位字母/数字"></div>
+      <div class="form-item"><label>密码 <span class="req">*</span></label>
+        <input id="acc-pwd" class="input-block" autocomplete="new-password" placeholder="至少 6 位"></div>
+      <div class="form-item"><label>角色</label>
+        <select id="acc-role" class="input-block" onchange="onAccRoleChange()">
+          <option value="user">普通账号</option>
+          <option value="admin">管理员</option>
+        </select></div>
+      <div class="form-item"><label>客户ID <span class="req" id="acc-customer-req">*</span></label>
+        <input id="acc-customer" class="input-block" placeholder="如 C0001，登录后加载该客户ID下的设备">
+        <div class="muted" id="acc-customer-hint" style="font-size:12px;margin-top:4px"></div>
+      </div>
+      <div class="dev-info">账号ID 即登录名；客户ID 决定该账号登录后能看到的设备范围。管理员客户ID 由系统固定为 <b class="mono">admin</b>，无需填写。</div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-account')">取消</button><button class="btn btn-primary" onclick="doSaveAccount()">确定</button></div>
+  </div>
+</div>
+
+<!-- 编辑账号弹窗 -->
+<div id="modal-account-edit" class="modal-mask" hidden>
+  <div class="modal modal-sm">
+    <div class="modal-h"><span id="acc-edit-title">编辑账号</span><a class="modal-x" onclick="closeModal('modal-account-edit')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>账号ID</label>
+        <input id="acc-edit-name" class="input-block" disabled></div>
+      <div class="form-item"><label>客户ID</label>
+        <input id="acc-edit-customer" class="input-block" placeholder="修改后该账号可见设备范围随之变化">
+        <div class="muted" id="acc-edit-customer-hint" style="font-size:12px;margin-top:4px"></div>
+      </div>
+      <div class="form-item"><label>重置密码</label>
+        <input id="acc-edit-pwd" class="input-block" autocomplete="new-password" placeholder="留空表示不修改"></div>
+      <div class="form-item"><label>角色</label>
+        <select id="acc-edit-role" class="input-block" onchange="onAccEditRoleChange()">
+          <option value="user">普通账号</option>
+          <option value="admin">管理员</option>
+        </select></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-account-edit')">取消</button><button class="btn btn-primary" onclick="doUpdateAccount()">保存</button></div>
+  </div>
+</div>
+
+<!-- 注册设备弹窗 -->
+<div id="modal-register" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span>注册设备</span><a class="modal-x" onclick="closeModal('modal-register')">✕</a></div>
+    <div class="modal-body">
+      <div class="dev-info" id="reg-dev-info" style="margin-bottom:12px"></div>
+      <div class="form-item"><label>管理员手机号 <span class="req">*</span></label>
+        <input id="reg-phone" class="input-block" maxlength="11" inputmode="numeric"
+               autocomplete="off" placeholder="11 位手机号，作为该锁的管理员账号">
+      </div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-register')">取消</button>
+      <button class="btn btn-primary" id="reg-submit" onclick="doRegister()">确认注册</button></div>
+  </div>
+</div>
+
+<!-- 清空注册二次确认弹窗 -->
+<div id="modal-unregister" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span>清空注册</span><a class="modal-x" onclick="closeModal('modal-unregister')">✕</a></div>
+    <div class="modal-body">
+      <div class="danger-note">
+        <b>⚠ 该操作不可撤销，请确认后再执行</b>
+        <div id="unreg-dev" class="mono" style="margin-top:6px"></div>
+      </div>
+      <ul class="dot-list">
+        <li>清空平台侧的注册状态、管理员手机号/密码、蓝牙密码；</li>
+        <li>删除该设备在平台登记的<b>电子钥匙</b>、开门/报警记录、报文与指令任务；</li>
+        <li><b>保留</b>设备记录本身，以及设备与房间的绑定关系；</li>
+        <li>清空后「钥匙管理」将被禁用，需重新注册才能继续下发钥匙。</li>
+      </ul>
+      <label class="chk" style="margin-top:12px">
+        <input type="checkbox" id="unreg-ack" onchange="toggleUnregSubmit()">
+        我已确认以上影响，并了解该设备的平台数据将被清空
+      </label>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-unregister')">取消</button>
+      <button class="btn btn-danger-solid" id="unreg-submit" disabled onclick="doUnregister()">确认清空注册</button></div>
+  </div>
+</div>
+
+<!-- 门锁类型 新增/修改弹窗 -->
+<div id="modal-lock-type" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span id="lt-title">新增门锁类型</span><a class="modal-x" onclick="closeModal('modal-lock-type')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>类型名称 <span class="req">*</span></label>
+        <input id="lt-name" class="input-block" placeholder="如：NB-IoT锁"></div>
+      <div class="form-item"><label>类型编码（新增后可改，用于入库存储）</label>
+        <input id="lt-code" class="input-block mono" placeholder="如 nbiot（2-32 位小写字母/数字/_ -），留空自动生成"></div>
+      <div class="form-item"><label>入库扩展字段</label>
+        <label class="chk"><input type="checkbox" id="lt-deveui"> 需要 DevEUI（16 位十六进制）</label>
+        <label class="chk" style="margin-left:16px"><input type="checkbox" id="lt-imei"> 需要 IMEI（15 位数字）</label>
+      </div>
+      <div class="form-item"><label>备注</label>
+        <input id="lt-remark" class="input-block" placeholder="选填"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-lock-type')">取消</button>
+      <button class="btn btn-primary" onclick="doSaveLockType()">保存</button></div>
+  </div>
+</div>
+
+<!-- 设备型号 新增/修改弹窗 -->
+<div id="modal-device-model" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span id="dm-title">新增设备型号</span><a class="modal-x" onclick="closeModal('modal-device-model')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>设备型号 <span class="req">*</span></label>
+        <input id="dm-name" class="input-block mono" placeholder="如：SF-L500"></div>
+      <div class="form-item"><label>厂商 / 品牌</label>
+        <input id="dm-brand" class="input-block" placeholder="选填，如：晒福"></div>
+      <div class="form-item"><label>备注</label>
+        <input id="dm-remark" class="input-block" placeholder="选填，如：猫眼款"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-device-model')">取消</button>
+      <button class="btn btn-primary" onclick="doSaveDeviceModel()">保存</button></div>
+  </div>
+</div>
+
+<!-- 编辑入库信息（管理员：型号录错后就地纠错） -->
+<div id="modal-stock-edit" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span>编辑入库信息</span><a class="modal-x" onclick="closeModal('modal-stock-edit')">✕</a></div>
+    <div class="modal-body">
+      <div class="batch-hint">
+        用于纠正入库时填错的型号、名称、客户ID或门锁类型。保存后<b>不会重置入库时间，也不会改变授权与注册状态</b>。
+      </div>
+      <div class="form-item"><label>设备ID</label>
+        <input id="se-dev" class="input-block mono" readonly></div>
+      <div class="form-item"><label>设备名称</label>
+        <input id="se-name" class="input-block" autocomplete="off" placeholder="选填"></div>
+      <div class="form-item"><label>设备型号 <span class="req">*</span></label>
+        <select id="se-model" class="input-block"></select>
+        <div class="muted" style="font-size:12px;margin-top:4px">
+          型号只能从字典选择；<a class="link" onclick="closeModal('modal-stock-edit');switchPage('meta')">去维护型号字典</a>
+        </div>
+      </div>
+      <div class="form-item"><label>客户ID <span class="req">*</span></label>
+        <input id="se-customer" class="input-block mono" autocomplete="off"></div>
+      <div class="form-item"><label>门锁类型 <span class="req">*</span></label>
+        <select id="se-lock" class="input-block" onchange="onStockEditLockChange()"></select></div>
+      <div class="form-item" id="se-deveui-wrap" hidden><label>DevEUI <span class="req">*</span></label>
+        <input id="se-deveui" class="input-block mono" autocomplete="off" placeholder="16 位十六进制"></div>
+      <div class="form-item" id="se-imei-wrap" hidden><label>IMEI <span class="req">*</span></label>
+        <input id="se-imei" class="input-block mono" autocomplete="off" placeholder="15 位数字"></div>
+    </div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-stock-edit')">取消</button>
+      <button class="btn btn-primary" id="se-submit" onclick="doStockEdit()">保存修改</button></div>
+  </div>
+</div>
+
+<!-- 导入结果弹窗 -->
+<div id="modal-import-result" class="modal-mask" hidden>
+  <div class="modal modal-lg">
+    <div class="modal-h"><span id="import-result-title">导入结果</span><a class="modal-x" onclick="closeModal('modal-import-result')">✕</a></div>
+    <div class="modal-body" id="import-result-body"></div>
+    <div class="modal-f"><button class="btn" onclick="closeModal('modal-import-result')">关闭</button></div>
+  </div>
+</div>
+
+<!-- 上传固件包 -->
+<div id="modal-fw-upload" class="modal-mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span>上传固件包</span><a class="modal-x" onclick="closeModal('modal-fw-upload')">✕</a></div>
+    <div class="modal-body">
+      <div class="form-item"><label>固件文件 <span class="req">*</span></label>
+        <input id="fw-file" type="file" class="input-block" accept=".bin,.hex,.img,.fw,.zip"></div>
+      <div class="form-item"><label>固件名称</label>
+        <input id="fw-name" class="input-block" placeholder="如 HQ-B1600 主程序（留空取文件名）"></div>
+      <div class="form-item"><label>版本号</label>
+        <input id="fw-version" class="input-block" placeholder="如 V1.05"></div>
+      <div class="form-item"><label>适用门锁类型</label>
+        <select id="fw-lock-type" class="input-block"><option value="">不限（通用固件）</option></select></div>
+      <div class="form-item"><label>适用设备型号</label>
+        <select id="fw-model" class="input-block"><option value="">不限（通用固件）</option></select></div>
+      <div class="form-item"><label>备注</label>
+        <input id="fw-remark" class="input-block" placeholder="选填，如变更说明"></div>
+      <div class="batch-hint">
+        上传后会按 1024 字节分包计算包数与累加和；部署时只允许下发到<b>门锁类型与型号匹配</b>的设备。
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" onclick="closeModal('modal-fw-upload')">取消</button>
+      <button class="btn btn-primary" id="fw-upload-btn" onclick="fwUpload()">上传固件</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+<script src="/app.js?v=20261204d"></script>
+</body>
+</html>

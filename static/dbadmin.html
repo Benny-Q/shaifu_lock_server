@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据库维护台 · 晒福智能锁平台</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root{
+  --bg:#f4f6fa; --card:#fff; --line:#e3e8f0; --text:#1e293b; --text2:#64748b;
+  --primary:#2563eb; --primary-d:#1d4ed8; --ok:#16a34a; --err:#dc2626; --warn:#d97706;
+  --mono:ui-monospace,Consolas,'Courier New',monospace;
+}
+body{font-family:'Segoe UI','Microsoft YaHei',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+[hidden]{display:none!important;}
+/* 登录 */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 60%,#2563eb 140%);}
+.login-card{width:380px;background:#fff;border-radius:14px;padding:38px 34px 30px;box-shadow:0 24px 70px rgba(0,0,0,.4);}
+.login-card h1{font-size:19px;text-align:center;margin-bottom:4px;}
+.login-card p{text-align:center;color:var(--text2);font-size:12px;margin-bottom:24px;}
+.login-err{background:#fef2f2;color:var(--err);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px;}
+/* 布局 */
+.top{height:56px;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;
+  gap:14px;padding:0 18px;position:sticky;top:0;z-index:20;}
+.top h2{font-size:15px;font-weight:600;letter-spacing:.3px;white-space:nowrap;}
+.top .dbpath{font-family:var(--mono);font-size:12px;color:#94a3b8;background:rgba(255,255,255,.07);
+  padding:4px 10px;border-radius:6px;white-space:nowrap;}
+.top .spacer{flex:1;}
+.top .tag{font-size:11px;background:#7c2d12;color:#fdba74;padding:3px 8px;border-radius:20px;white-space:nowrap;}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;
+  color:var(--text);padding:6px 12px;border-radius:8px;font-size:13px;cursor:pointer;}
+.btn:hover{border-color:#c7d2e0;background:#f8fafc;}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-d);border-color:var(--primary-d);}
+.btn-danger{color:var(--err);border-color:#fecaca;}
+.btn-danger:hover{background:#fef2f2;}
+.btn-sm{padding:3px 9px;font-size:12px;border-radius:6px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.layout{display:flex;min-height:calc(100vh - 56px);}
+.side{width:250px;background:#fff;border-right:1px solid var(--line);padding:10px 8px 24px;
+  flex-shrink:0;overflow:auto;max-height:calc(100vh - 56px);}
+.side .grp{margin-bottom:8px;}
+.side .grp-h{display:flex;align-items:center;gap:6px;padding:7px 8px 5px;font-size:11.5px;
+  color:#475569;font-weight:600;letter-spacing:.4px;}
+.side .grp-h .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8;flex:none;}
+.side .grp-h .fname{font-family:var(--mono);font-size:10.5px;color:#94a3b8;font-weight:400;}
+.side .grp-h .spacer{flex:1;}
+.side a{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:8px;
+  cursor:pointer;font-size:13px;color:var(--text);margin-bottom:1px;font-family:var(--mono);}
+.side a:hover{background:#f1f5f9;}
+.side a.active{background:#e0ecff;color:var(--primary-d);font-weight:600;}
+.side a .cnt{font-size:11px;color:var(--text2);background:#f1f5f9;padding:1px 7px;border-radius:10px;}
+.side a.active .cnt{background:#c7dbff;color:var(--primary-d);}
+.main{flex:1;padding:16px 18px 40px;min-width:0;}
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.07);padding:14px 16px;margin-bottom:14px;}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.bar .spacer{flex:1;}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;
+  outline:none;background:#fff;font-family:inherit;}
+input:focus,textarea:focus,select:focus{border-color:var(--primary);}
+.search{width:220px;}
+.muted{color:var(--text2);font-size:12px;}
+.dbchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;}
+.dbc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;}
+.dbc b{display:block;font-size:13px;}
+.dbc .f{font-family:var(--mono);font-size:11px;color:var(--text2);}
+.dbc .m{font-size:11px;color:#94a3b8;margin-top:3px;}
+.tbl-wrap{overflow:auto;max-height:calc(100vh - 300px);border:1px solid var(--line);border-radius:10px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap;}
+th{background:#f8fafc;position:sticky;top:0;z-index:2;font-weight:600;color:#334155;}
+th .ty{display:block;font-weight:400;font-size:10.5px;color:#94a3b8;font-family:var(--mono);}
+tbody tr:hover{background:#f8fbff;}
+td.mono{font-family:var(--mono);}
+td .nil{color:#cbd5e1;font-style:italic;}
+td .sub{display:block;font-size:10.5px;color:#94a3b8;font-family:var(--mono);}
+td .long{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}
+th:last-child, td:last-child{position:sticky;right:0;background:#fff;
+  box-shadow:-7px 0 9px -7px rgba(15,23,42,.22);}
+th:last-child{background:#f8fafc;z-index:3;}
+tbody tr:hover td:last-child{background:#f8fbff;}
+.rowact{white-space:nowrap;}
+.rowact .btn{margin-right:4px;}
+.pager{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--text2);}
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;
+  justify-content:center;z-index:60;padding:20px;}
+.modal{background:#fff;border-radius:14px;width:640px;max-width:100%;max-height:90vh;display:flex;flex-direction:column;}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;}
+.modal-h a{cursor:pointer;color:var(--text2);font-size:15px;}
+.modal-b{padding:16px 18px;overflow:auto;}
+.modal-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;}
+.fitem{margin-bottom:12px;}
+.fitem label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;}
+.fitem label b{font-family:var(--mono);color:var(--text);font-size:12.5px;}
+.fitem label i{font-style:normal;color:#94a3b8;font-size:11px;margin-left:6px;}
+.fitem input,.fitem textarea{width:100%;}
+.fitem textarea{min-height:64px;font-family:var(--mono);resize:vertical;}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;
+  padding:9px 18px;border-radius:8px;font-size:13px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25);}
+.toast.err{background:#b91c1c;}
+.toast.ok{background:#15803d;}
+.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;
+  padding:10px 14px;font-size:12.5px;line-height:1.7;margin-bottom:12px;}
+.sqlbox{width:100%;min-height:160px;font-family:var(--mono);font-size:12.5px;line-height:1.6;}
+pre.err{background:#fef2f2;color:#b91c1c;padding:10px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;}
+/* 映射关系 */
+.rel-tbl td{white-space:normal;}
+.rel-tbl .k{font-family:var(--mono);font-size:12px;}
+.rel-tbl .arrow{color:#94a3b8;padding:0 6px;}
+.rel-tbl .db{display:inline-block;font-size:10.5px;background:#eef2ff;color:#4338ca;
+  border-radius:4px;padding:0 5px;margin-right:4px;}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login" class="login">
+  <div class="login-card">
+    <h1>数据库维护台</h1>
+    <p>晒福智能锁平台 · 多库分治（账号/房源/住户/设备/指令）</p>
+    <div id="login-err" class="login-err" hidden></div>
+    <div class="fitem"><label>维护口令</label>
+      <input id="pwd" type="password" placeholder="请输入维护口令" style="width:100%"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:9px" onclick="doLogin()">进入维护台</button>
+    <div class="muted" style="text-align:center;margin-top:14px">本工具可直接修改生产数据，请谨慎操作</div>
+  </div>
+</div>
+
+<!-- 主体 -->
+<div id="app" hidden>
+  <div class="top">
+    <h2>数据库维护台</h2>
+    <span class="dbpath" id="dbpath">locks.db</span>
+    <span class="tag">生产数据 · 谨慎操作</span>
+    <span class="spacer"></span>
+    <button class="btn btn-sm" onclick="switchView('data')">表数据</button>
+    <button class="btn btn-sm" onclick="switchView('rel')">映射关系</button>
+    <button class="btn btn-sm" onclick="switchView('bak')">备份恢复</button>
+    <button class="btn btn-sm" onclick="switchView('sql')">SQL 控制台</button>
+    <button class="btn btn-sm" onclick="doLogout()">退出</button>
+  </div>
+  <div class="layout">
+    <aside class="side">
+      <h3 style="font-size:11px;color:var(--text2);letter-spacing:1px;padding:6px 8px 8px">数据库 / 数据表</h3>
+      <div id="table-list"></div>
+    </aside>
+    <main class="main">
+      <!-- 表数据 -->
+      <div id="view-data">
+        <div class="dbchips" id="dbchips"></div>
+        <div class="card">
+          <div class="bar">
+            <b id="tbl-title" style="font-size:15px">-</b>
+            <span class="muted" id="tbl-meta"></span>
+            <span class="spacer"></span>
+            <input id="q" class="search" placeholder="关键字模糊搜索" onkeydown="if(event.key==='Enter')loadTable(0)">
+            <button class="btn btn-sm" onclick="loadTable(0)">查询</button>
+            <button class="btn btn-sm" onclick="loadTable(offset)">刷新</button>
+            <button class="btn btn-sm btn-primary" onclick="openInsert()">+ 新增记录</button>
+          </div>
+          <div class="tbl-wrap">
+            <table id="data-tbl">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button class="btn btn-sm" id="prev" onclick="page(-1)">上一页</button>
+            <span id="pageinfo">-</span>
+            <button class="btn btn-sm" id="next" onclick="page(1)">下一页</button>
+            <span class="spacer" style="flex:1"></span>
+            <span class="muted">空值可填 NULL；(NULL) 亦可；主键不可修改</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 映射关系 -->
+      <div id="view-rel" hidden>
+        <div class="card">
+          <div class="warn">
+            各业务库分文件存放，跨库关联通过<b>逻辑外键</b>维护（不做数据库级外键约束，避免跨库写入死锁）。
+            修改/删除数据时请按下列关系自行保证一致性。
+          </div>
+          <div class="tbl-wrap" style="max-height:none">
+            <table class="rel-tbl">
+              <thead><tr><th style="width:300px">来源字段</th><th style="width:40px"></th>
+                <th style="width:300px">指向字段</th><th>说明</th><th>级联/删除策略</th></tr></thead>
+              <tbody id="rel-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 备份恢复 -->
+      <div id="view-bak" hidden>
+        <div class="card">
+          <div class="warn">
+            备份会把 <b>6 个 .db</b>（主库 + 账号/房源/住户/设备/指令库）各做一次一致性快照，
+            打包成 zip 存放在服务器 <b>data/backups/</b> 下，可直接下载。
+            备份使用 SQLite 在线备份接口，<b>不需要停服务</b>；默认保留最近 10 份，更早的自动清理。
+            恢复需人工操作：停容器 → 解压覆盖 <b>data/</b> 下对应 .db（先删 -wal/-shm）→ 启动。
+          </div>
+          <div class="bar">
+            <button class="btn btn-primary" onclick="doBackup()" id="btn-bak">立即备份</button>
+            <button class="btn" onclick="loadBackups()">刷新</button>
+            <span class="muted" id="bak-tip">-</span>
+          </div>
+          <div class="tbl-wrap" style="max-height:none">
+            <table class="rel-tbl">
+              <thead><tr><th style="width:190px">备份名称</th><th style="width:150px">时间</th>
+                <th style="width:90px">库文件</th><th style="width:110px">原始大小</th>
+                <th style="width:110px">压缩包</th><th>操作</th></tr></thead>
+              <tbody id="bak-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SQL -->
+      <div id="view-sql" hidden>
+        <div class="card">
+          <div class="warn">
+            SQL 控制台可执行任意语句（INSERT / UPDATE / DELETE / DDL），执行即生效、无撤销。
+            未写库名的表名会自动落到其所属库（各表名全局唯一）；跨库查询可直接 JOIN，例如
+            <b>SELECT r.name, d.device_id FROM rooms r LEFT JOIN devices d ON d.device_id=r.device_id</b>。
+            修改 users 表会直接影响登录口令，请确认后再执行。
+          </div>
+          <textarea id="sql" class="sqlbox" placeholder="SELECT * FROM devices LIMIT 20;"></textarea>
+          <div class="bar" style="margin-top:10px">
+            <button class="btn btn-primary" onclick="runSql()">执行 SQL</button>
+            <span class="muted" id="sql-tip">Ctrl + Enter 也可执行</span>
+          </div>
+          <div id="sql-result"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 行编辑弹窗 -->
+<div id="modal-row" class="mask" hidden>
+  <div class="modal">
+    <div class="modal-h"><span id="row-title">编辑记录</span><a onclick="closeRowModal()">✕</a></div>
+    <div class="modal-b" id="row-body"></div>
+    <div class="modal-f">
+      <button class="btn" onclick="closeRowModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveRow()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+/* 支持两种访问方式：独立端口 8910（/）与主站子路径 /dbadmin/ */
+const PREFIX = (function(){
+  let p = location.pathname;
+  if (!p.endsWith('/')) p += '/';
+  return p;
+})();
+function url(path){ return PREFIX + String(path).replace(/^\/+/, ''); }
+let TOKEN = localStorage.getItem('dbadmin_token') || '';
+let DBS = [];            // [{key,label,file,desc,size,tables:[{name,count}]}]
+let SCHEMA = 'main';     // 当前库
+let CUR = '';            // 当前表
+let COLS = [];
+let ROWS = [];
+let PK = null;
+let TOTAL = 0, LIMIT = 100, offset = 0;
+let EDIT_ROW = null;
+let VIEW = 'data';
+
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+function toast(msg,type){const t=$('#toast');t.textContent=msg;t.className='toast '+(type||'');t.hidden=false;
+  clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,2600);}
+function fmtTs(v){ if(typeof v!=='number'||v<1e9||v>2.2e9) return '';
+  const d=new Date(v*1000),p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+function fmtSize(n){ if(!n) return '0 B'; if(n<1024) return n+' B';
+  if(n<1048576) return (n/1024).toFixed(1)+' KB'; return (n/1048576).toFixed(2)+' MB'; }
+function dbLabel(key){ const d=DBS.find(x=>x.key===key); return d?d.label:key; }
+
+async function api(path, opts={}){
+  const headers={'Content-Type':'application/json',...(opts.headers||{})};
+  if(TOKEN) headers['X-DB-Token']=TOKEN;
+  const r=await fetch(url(path),{...opts,headers});
+  let data={}; try{ data=await r.json(); }catch(e){}
+  if(r.status===401){ showLogin('登录已失效，请重新输入维护口令'); throw new Error(data.detail||'未登录'); }
+  if(!r.ok){ throw new Error(data.detail||('请求失败('+r.status+')')); }
+  return data;
+}
+
+/* ---------- 登录 ---------- */
+function showLogin(msg){
+  TOKEN=''; localStorage.removeItem('dbadmin_token');
+  $('#app').hidden=true; $('#login').hidden=false;
+  const e=$('#login-err');
+  if(msg){e.textContent=msg;e.hidden=false;}else{e.hidden=true;}
+}
+async function doLogin(){
+  const pwd=$('#pwd').value||'';
+  if(!pwd) return;
+  try{
+    const r=await fetch(url('api/login'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password:pwd})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.detail||'口令错误');
+    TOKEN=d.token; localStorage.setItem('dbadmin_token',TOKEN);
+    $('#pwd').value=''; enterApp();
+  }catch(e){ const el=$('#login-err'); el.textContent=e.message; el.hidden=false; }
+}
+function doLogout(){ if(!confirm('确认退出维护台？')) return; showLogin(''); }
+$('#pwd').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+/* ---------- 启动 ---------- */
+async function enterApp(){
+  $('#login').hidden=true; $('#app').hidden=false;
+  await loadTables();
+  const first = DBS.find(d=>d.tables.length);
+  if(first){ selectTable(first.key, first.tables[0].name); }
+}
+async function loadTables(){
+  try{
+    const d=await api('/api/tables');
+    DBS=d.dbs||[];
+    $('#dbpath').textContent=`${d.dbs.length} 个库 · ${d.rows} 行 · ${fmtSize(d.size)}`;
+    $('#dbchips').innerHTML=DBS.map(x=>`<div class="dbc">
+        <b>${esc(x.label)}</b><span class="f">${esc(x.file)}</span>
+        <div class="m">${x.tables.length} 张表 · ${x.tables.reduce((s,t)=>s+t.count,0)} 行 · ${fmtSize(x.size)}</div>
+      </div>`).join('');
+    $('#table-list').innerHTML=DBS.map(d=>
+      `<div class="grp">
+         <div class="grp-h"><span class="dot"></span>${esc(d.label)}
+           <span class="fname">${esc(d.file)}</span></div>
+         ${d.tables.map(t=>`<a data-s="${esc(d.key)}" data-t="${esc(t.name)}"
+              onclick="selectTable('${esc(d.key)}','${esc(t.name)}')">${esc(t.name)}<span class="cnt">${t.count}</span></a>`).join('')
+           || '<div class="muted" style="padding:2px 10px 6px">（无表）</div>'}
+       </div>`).join('') || '<div class="muted" style="padding:8px">暂无数据表</div>';
+    markActive();
+  }catch(e){ toast(e.message,'err'); }
+}
+function markActive(){
+  document.querySelectorAll('#table-list a').forEach(a=>
+    a.classList.toggle('active', a.dataset.t===CUR && a.dataset.s===SCHEMA));
+}
+
+/* ---------- 视图切换 ---------- */
+function switchView(v){
+  VIEW=v;
+  $('#view-data').hidden=v!=='data';
+  $('#view-rel').hidden=v!=='rel';
+  $('#view-bak').hidden=v!=='bak';
+  $('#view-sql').hidden=v!=='sql';
+  if(v==='rel') loadRelations();
+  if(v==='bak') loadBackups();
+}
+
+/* ---------- 备份 / 恢复 ---------- */
+async function loadBackups(){
+  try{
+    const d=await api('/api/backups');
+    $('#bak-tip').textContent=`${d.total} 份备份 · 占用 ${fmtSize(d.size)} · 保留最近 ${d.keep} 份 · 目录 ${d.dir}`;
+    $('#bak-body').innerHTML=(d.items||[]).map(x=>`<tr>
+        <td class="k">${esc(x.name)}</td>
+        <td>${fmtTs(x.created_at)}</td>
+        <td>${x.files} 个</td>
+        <td>${fmtSize(x.db_bytes)}</td>
+        <td>${fmtSize(x.size)}</td>
+        <td class="rowact">
+          <a class="btn btn-sm" href="#" onclick="dlBackup('${esc(x.name)}');return false">下载</a>
+          <button class="btn btn-sm btn-danger" onclick="delBackup('${esc(x.name)}')">删除</button>
+        </td></tr>`).join('') || '<tr><td colspan="6" class="muted">还没有备份，点「立即备份」生成第一份</td></tr>';
+  }catch(e){ toast(e.message,'err'); }
+}
+async function doBackup(){
+  const btn=$('#btn-bak'); btn.disabled=true; btn.textContent='备份中…';
+  try{
+    const d=await api('/api/backup',{method:'POST'});
+    toast(`备份完成：${d.backup.name}（${fmtSize(d.backup.total)}）`);
+    loadBackups(); loadTables();
+  }catch(e){ toast(e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent='立即备份'; }
+}
+function dlBackup(name){
+  fetch(PREFIX+'api/backup/download?name='+encodeURIComponent(name),
+        {headers:{'X-DB-Token':TOKEN}})
+    .then(r=>{ if(!r.ok) throw new Error('下载失败 '+r.status); return r.blob(); })
+    .then(b=>{ const a=document.createElement('a');
+      a.href=URL.createObjectURL(b); a.download='shuaifu-db-'+name+'.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000); })
+    .catch(e=>toast(e.message,'err'));
+}
+async function delBackup(name){
+  if(!confirm('确认删除备份「'+name+'」？删除后不可恢复')) return;
+  try{ await api('/api/backup/'+encodeURIComponent(name),{method:'DELETE'});
+    toast('已删除'); loadBackups(); }catch(e){ toast(e.message,'err'); }
+}
+async function loadRelations(){
+  try{
+    const d=await api('/api/relations');
+    const split=s=>{ const [db,tbl,col]=(s||'').split('.'); return {db,tbl,col}; };
+    $('#rel-body').innerHTML=(d.relations||[]).map(r=>{
+      const a=split(r.from), b=split(r.to);
+      return `<tr>
+        <td class="k"><span class="db">${esc(dbLabel(a.db))}</span>${esc(a.tbl)}.<b>${esc(a.col)}</b></td>
+        <td class="arrow">→</td>
+        <td class="k"><span class="db">${esc(dbLabel(b.db))}</span>${esc(b.tbl)}.<b>${esc(b.col)}</b></td>
+        <td>${esc(r.desc)}</td>
+        <td class="muted">${esc(r.cascade||'')}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="muted">无</td></tr>';
+  }catch(e){ toast(e.message,'err'); }
+}
+
+/* ---------- 表数据 ---------- */
+async function selectTable(schema, name){
+  SCHEMA=schema; CUR=name; markActive(); offset=0; $('#q').value=''; switchView('data');
+  await loadTable(0);
+}
+async function loadTable(off){
+  if(!CUR) return;
+  offset=Math.max(0,off||0);
+  try{
+    const d=await api(`/api/table/${encodeURIComponent(CUR)}?schema=${encodeURIComponent(SCHEMA)}`
+      +`&limit=${LIMIT}&offset=${offset}&q=${encodeURIComponent($('#q').value||'')}`);
+    COLS=d.columns||[]; ROWS=d.rows||[]; TOTAL=d.total||0; PK=d.pk||null;
+    $('#tbl-title').textContent=`${dbLabel(SCHEMA)} · ${CUR}`;
+    const meta=DBS.find(x=>x.key===SCHEMA)||{};
+    $('#tbl-meta').textContent=`${meta.file||''} · 共 ${TOTAL} 行 · 主键 ${PK||'（无单一主键，仅可新增）'}`;
+    renderTable();
+    $('#pageinfo').textContent=`${TOTAL? offset+1 : 0} - ${Math.min(offset+LIMIT,TOTAL)} / ${TOTAL}`;
+    $('#prev').disabled=offset<=0;
+    $('#next').disabled=offset+LIMIT>=TOTAL;
+  }catch(e){ toast(e.message,'err'); }
+}
+function page(dir){ const n=offset+dir*LIMIT; if(n<0||n>=TOTAL) return; loadTable(n); }
+
+function cell(col,v){
+  if(v===null||v===undefined) return '<span class="nil">NULL</span>';
+  const s=String(v);
+  const isTime=/(_at|_time|^ts|time)$/.test(col.name) && /^\d{9,11}$/.test(s);
+  const sub=isTime?`<span class="sub">${fmtTs(Number(s))}</span>`:'';
+  if(s.length>120) return `<span class="long" title="${esc(s)}">${esc(s)}</span>${sub}`;
+  return esc(s)+sub;
+}
+function renderTable(){
+  $('#data-tbl thead').innerHTML='<tr>'+COLS.map(c=>
+    `<th>${esc(c.name)}${c.pk?' 🔑':''}<span class="ty">${esc(c.type||'')}${c.notnull?' NOT NULL':''}</span></th>`).join('')
+    +'<th>操作</th></tr>';
+  const tb=$('#data-tbl tbody');
+  if(!ROWS.length){ tb.innerHTML=`<tr><td colspan="${COLS.length+1}" class="muted" style="padding:22px;text-align:center">暂无数据</td></tr>`; return; }
+  tb.innerHTML=ROWS.map((r,i)=>{
+    const cells=COLS.map(c=>{
+      const isMono=/id$|_id$|hex|raw|plain|hash|phone|pwd|code|task/i.test(c.name);
+      return `<td class="${isMono?'mono':''}">${cell(c,r[c.name])}</td>`;
+    }).join('');
+    return `<tr>${cells}<td class="rowact">
+      <button class="btn btn-sm" onclick="openEdit(${i})">编辑</button>
+      <button class="btn btn-sm btn-danger" onclick="delRow(${i})">删除</button>
+    </td></tr>`;
+  }).join('');
+}
+
+function fieldHtml(c,val,isEdit){
+  const disabled=isEdit&&c.pk?'disabled':'';
+  const v=val===null||val===undefined?'':String(val);
+  const big=(c.type||'').toUpperCase().includes('TEXT')&&v.length>80;
+  const input=big
+    ? `<textarea data-col="${esc(c.name)}" ${disabled}>${esc(v)}</textarea>`
+    : `<input data-col="${esc(c.name)}" value="${esc(v).replace(/"/g,'&quot;')}" ${disabled}>`;
+  return `<div class="fitem"><label><b>${esc(c.name)}</b><i>${esc(c.type||'')}${c.notnull?' · NOT NULL':''}${c.pk?' · 主键':''}</i></label>${input}</div>`;
+}
+function openInsert(){
+  if(!COLS.length) return;
+  EDIT_ROW=null;
+  $('#row-title').textContent=`新增记录 · ${dbLabel(SCHEMA)}.${CUR}`;
+  $('#row-body').innerHTML=COLS.map(c=>fieldHtml(c,'',false)).join('');
+  $('#modal-row').hidden=false;
+}
+function openEdit(i){
+  EDIT_ROW=ROWS[i];
+  $('#row-title').textContent=`编辑记录 · ${dbLabel(SCHEMA)}.${CUR}`+(PK?' #'+EDIT_ROW[PK]:'');
+  $('#row-body').innerHTML=COLS.map(c=>fieldHtml(c,EDIT_ROW[c.name],true)).join('');
+  $('#modal-row').hidden=false;
+}
+function closeRowModal(){ $('#modal-row').hidden=true; EDIT_ROW=null; }
+
+async function saveRow(){
+  const vals={};
+  document.querySelectorAll('#row-body [data-col]').forEach(el=>{
+    if(el.disabled) return;
+    vals[el.dataset.col]=el.value;
+  });
+  const qs='?schema='+encodeURIComponent(SCHEMA);
+  try{
+    if(EDIT_ROW){
+      if(!PK) throw new Error('该表没有单一主键，请使用 SQL 控制台修改');
+      await api(`/api/table/${encodeURIComponent(CUR)}/${encodeURIComponent(EDIT_ROW[PK])}`+qs,
+        {method:'PUT',body:JSON.stringify({values:vals})});
+      toast('已保存','ok');
+    }else{
+      await api(`/api/table/${encodeURIComponent(CUR)}`+qs,{method:'POST',body:JSON.stringify({values:vals})});
+      toast('已新增','ok');
+    }
+    closeRowModal(); await loadTable(offset); loadTables();
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function delRow(i){
+  const r=ROWS[i];
+  if(!PK) return toast('该表没有单一主键，请使用 SQL 控制台删除','err');
+  const key=r[PK];
+  if(!confirm(`确认删除 ${dbLabel(SCHEMA)}.${CUR} 中主键 ${PK}=${key} 的记录？\n删除后不可恢复。`)) return;
+  try{
+    await api(`/api/table/${encodeURIComponent(CUR)}/${encodeURIComponent(key)}`
+      +'?schema='+encodeURIComponent(SCHEMA),{method:'DELETE'});
+    toast('已删除','ok'); await loadTable(offset); loadTables();
+  }catch(e){ toast(e.message,'err'); }
+}
+
+/* ---------- SQL ---------- */
+async function runSql(){
+  const sql=$('#sql').value.trim();
+  if(!sql) return toast('请输入 SQL','err');
+  try{
+    const d=await api('/api/sql',{method:'POST',body:JSON.stringify({sql})});
+    if(d.kind==='rows'){
+      const cols=d.columns||[];
+      $('#sql-result').innerHTML=`<div class="muted" style="margin:10px 0">返回 ${d.total} 行（最多展示 1000 行）</div>
+        <div class="tbl-wrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${d.rows.map(r=>`<tr>${cols.map(c=>`<td class="mono">${r[c]===null?'<span class="nil">NULL</span>':esc(r[c])}</td>`).join('')}</tr>`).join('')
+        ||`<tr><td colspan="${cols.length}" class="muted">无数据</td></tr>`}</tbody></table></div>`;
+    }else{
+      $('#sql-result').innerHTML=`<div class="warn" style="margin-top:10px">执行成功，影响 ${d.rowcount} 行。</div>`;
+      loadTables();
+      if(CUR) loadTable(offset);
+    }
+  }catch(e){
+    $('#sql-result').innerHTML=`<pre class="err">${esc(e.message)}</pre>`;
+  }
+}
+$('#sql').addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter') runSql(); });
+
+/* ---------- 初始化 ---------- */
+(async function(){
+  if(!TOKEN) return showLogin('');
+  try{ await api('/api/me'); enterApp(); }
+  catch(e){ showLogin(''); }
+})();
+</script>
+</body>
+</html>

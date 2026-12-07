@@ -1,0 +1,126 @@
+version: "2.2"   # 兼容老版 docker-compose 1.17+；新版 docker compose (V2) 会提示 version 已过时，可忽略
+# ============================================================================
+#  晒福智能锁管理平台 —— 服务编排
+#
+#  所有可调项都支持用同目录下的 .env 覆盖（compose 会自动读取）：
+#     cp .env.example .env && vi .env && docker compose up -d
+#  不写 .env 时全部使用下面的默认值，与出厂部署一致。
+# ============================================================================
+services:
+  # ---- TCP 指令协议接入服务：锁设备/DTU 接入，协议收发、自动应答、任务跟踪 ----
+  tcp:
+    build: .
+    container_name: shuaifu-tcp
+    ports:
+      - "${TCP_PORT:-9000}:9000"   # 锁设备 TCP 接入（锁端必须可达）
+      # 内部管理端口 9001 默认不对外暴露（web 容器经 compose 内网访问）；
+      # 如需在宿主机单独调试可解开下一行：
+      # - "127.0.0.1:9001:9001"
+    volumes:
+      - ./data:/app/data     # 与 web 共享同一 SQLite（WAL）
+    environment:
+      # 时区：默认 UTC（与现网一致）；改北京时间在 .env 设 TZ=Asia/Shanghai
+      - TZ=${TZ:-UTC}
+      - DB_PATH=/app/data/locks.db
+      - TCP_PORT=9000
+      - INTERNAL_PORT=9001
+      # - HB_SYNC_FLAG=1     # 心跳应答要求设备同步（默认 0）
+      # - TCP_LOG=0          # 关闭报文控制台日志
+    command: python -m uvicorn server.tcp_main:app --host 0.0.0.0 --port 9001
+    restart: unless-stopped
+    logging:                # 容器标准输出日志轮转（防止 json 日志无限增长）
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ---- Web 管理平台：REST API + 静态前端，跨进程调用 TCP 服务下发指令 ----
+  web:
+    build: .
+    container_name: shuaifu-web
+    depends_on:
+      - tcp
+    ports:
+      - "${WEB_PORT:-8900}:8900"   # 浏览器访问 http://<服务器IP>:8900
+    volumes:
+      - ./data:/app/data
+    environment:
+      # 时区：默认 UTC（与现网一致）；改北京时间在 .env 设 TZ=Asia/Shanghai
+      - TZ=${TZ:-UTC}
+      - DB_PATH=/app/data/locks.db
+      - WEB_PORT=8900
+      - TCP_INTERNAL_URL=http://tcp:9001
+      # 人脸特征值服务地址（默认指向宿主机 18080：可在宿主机跑 Windows 版算法服务）
+      # 若用 docker-compose.face.yml 叠加启动 face 算法容器，该值会被覆盖为 http://face:18080
+      - FACE_FEATURE_URL=${FACE_FEATURE_URL:-http://host.docker.internal:18080}
+      # 微信小程序 AppID / AppSecret：小程序「微信授权登录 / 手机号快捷登录」使用
+      # 留空则回落到数据库设置（管理员调 PUT /api/mp/config 写入），两者取其一即可
+      - WX_APPID=${WX_APPID:-wx2456fe32dc3485e1}
+      - WX_SECRET=${WX_SECRET:-232845f51de65677b3392bc0c899db16}
+      # 独立数据库维护台同时挂载在 /dbadmin（与本服务共用同一维护口令）
+      - DBADMIN_MOUNT=1
+      - DB_ADMIN_PASSWORD=${DB_ADMIN_PASSWORD:-Shuaifu@2026}
+      # 指令日志（packets，「指令记录查询」页）保留天数
+      - LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-7}
+      # 系统运行日志（tasks 指令执行记录）保留天数
+      - TASK_RETENTION_DAYS=${TASK_RETENTION_DAYS:-3}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    logging:                # 容器标准输出日志轮转（防止 json 日志无限增长）
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ---- 独立数据库维护台：可视化直接修改 data/locks.db（与业务平台完全分开） ----
+  # 访问 http://<服务器IP>:8910 ，维护口令见 DB_ADMIN_PASSWORD（请部署后立即修改）
+  dbadmin:
+    build: .
+    container_name: shuaifu-dbadmin
+    ports:
+      - "${DBADMIN_PORT:-8910}:8910"
+    volumes:
+      - ./data:/app/data     # 直连同一个 SQLite 文件
+    environment:
+      # 时区：默认 UTC（与现网一致）；改北京时间在 .env 设 TZ=Asia/Shanghai
+      - TZ=${TZ:-UTC}
+      - DB_PATH=/app/data/locks.db
+      - DBADMIN_PORT=8910
+      - DB_ADMIN_PASSWORD=${DB_ADMIN_PASSWORD:-Shuaifu@2026}
+      # 数据库备份保留份数（存于 data/backups/）
+      - BACKUP_KEEP=${BACKUP_KEEP:-10}
+    command: python -m uvicorn server.dbadmin:app --host 0.0.0.0 --port 8910
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  # ---- HTTPS 网关（nginx）：80 跳 443，443 反代到 web，WebSocket 一并透传 ----
+  # 证书与站点配置见 ./deploy/nginx/（iot.zooch-elec.com，DigiCert，2027-03-02 到期）
+  # 不需要 HTTPS（例如内网测试）时：bash install.sh --no-nginx
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: shuaifu-nginx
+    depends_on:
+      - web
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      # 天翼云等云商对未备案站点的常规 Web 端口（80/443/8080/8443 等）做网络层封禁，
+      # 已实测只有非标端口可通，故 HTTPS 额外映射到 18443
+      - "${HTTPS_ALT_PORT:-18443}:443"
+    volumes:
+      - ./deploy/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    environment:
+      # 时区：默认 UTC（与现网一致）；改北京时间在 .env 设 TZ=Asia/Shanghai
+      - TZ=${TZ:-UTC}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

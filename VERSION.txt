@@ -1,0 +1,7 @@
+晒福智能锁管理平台 · 服务器部署包
+生成时间：2026-12-05 09:46:25
+文件数：46
+来源目录：D:\work\codebuddy\tcp_server_ruochan
+
+快速开始：双击「一键部署.bat」；或上传后执行 sudo bash install.sh
+详细说明：部署说明.md

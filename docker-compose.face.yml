@@ -1,0 +1,29 @@
+version: "2.2"
+# 可选叠加文件：人脸特征值算法服务（facefeature 算法容器，Linux amd64）
+#
+# 使用前提：先在宿主机导入镜像
+#   ./tools/oci_to_docker_tar.sh 或 python3 tools/oci_to_docker_tar.py \
+#       facefeature-latest-release-20250828 facefeature.tar
+#   sudo docker load -i facefeature.tar
+#
+# 启动（在 docker-compose.yml 基础上叠加）：
+#   sudo docker-compose -f docker-compose.yml -f docker-compose.face.yml up -d --build
+#
+# 不需要人脸功能时，只用 docker-compose.yml 即可，电子钥匙其余类型不受影响。
+services:
+  face:
+    image: facefeature:latest
+    container_name: shuaifu-face
+    ports:
+      - "18080:18080"          # 宿主机直连调试用；web 容器走内部服务名 face:18080
+    environment:
+      - JAVA_OPTS=-Xmx512m -Xms256m
+    restart: unless-stopped
+
+  web:
+    depends_on:
+      - tcp
+      - face
+    environment:
+      # 覆盖 docker-compose.yml 中的 host.docker.internal 地址，改走 face 容器
+      - FACE_FEATURE_URL=http://face:18080

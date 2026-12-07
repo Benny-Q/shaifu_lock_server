@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+data/
+_xlimg/
+*.xlsx
+~$*
+.git/
+# 镜像只需要 server/ 与 static/，以下大文件/辅助目录不进构建上下文
+tools/
+face_sdk/
+facefeature-latest-release-*
+*.tar
+*.md
+*.txt
+!requirements.txt
